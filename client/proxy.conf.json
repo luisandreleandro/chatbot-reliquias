@@ -1,0 +1,28 @@
+{
+  "$comment": [
+    "Proxy de desarrollo: el dev server reenvía estas rutas al backend, así que la demo funciona",
+    "SIN tocar CORS (el navegador cree que todo es el mismo origen: http://localhost:4200).",
+    "Arranca con: npm start  (el script ya incluye --proxy-config).",
+    "El destino por defecto es el backend LOCAL (127.0.0.1:8000), que es el que tiene la Fase 10",
+    "(contexto de negocio y rutas /v1/admin). Para probar contra la API desplegada se cambia el",
+    "target por https://apiai.formufacil.com, pero esa versión tiene que incluir ya /v1/admin:",
+    "si no, el botón «Contexto» no aparece (su /v1/me no devuelve es_admin).",
+    "En producción no se usa: el portal sirve el front y la API bajo el mismo dominio, o se añade",
+    "el origen del portal a CORS_ORIGINS en el backend."
+  ],
+  "/v1": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/health": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/ready": {
+    "target": "http://127.0.0.1:8000",
+    "secure": false,
+    "changeOrigin": true
+  }
+}

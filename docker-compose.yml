@@ -1,0 +1,90 @@
+# FormuFácil Chatbot – stack local/despliegue.
+# SQL Server es EXTERNO (BDCHK_FORMUFACIL, solo lectura) y no se levanta aquí.
+# Uso:  docker compose up -d postgres qdrant     (solo dependencias, para desarrollo con uvicorn local)
+#       docker compose up --build                (todo en contenedores)
+
+name: formufacil-chatbot
+
+services:
+  chatbot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: chk-chatbot-api:1.0.0
+    container_name: chk-chatbot-api
+    env_file: .env
+    environment:
+      # Sobrescriben lo definido en .env para apuntar a los servicios internos.
+      PG_DSN: postgresql+asyncpg://${POSTGRES_USER:-chatbot}:${POSTGRES_PASSWORD:-chatbot}@postgres:5432/${POSTGRES_DB:-chatbot}
+      QDRANT_URL: http://qdrant:6333
+      ARTIFACTS_DIR: /data/artifacts
+      # El entrypoint aplica las migraciones antes de atender (T5.2). Ponlo en `false` al levantar
+      # réplicas adicionales: solo una debe migrar.
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-true}
+    healthcheck:
+      # El de la imagen es liveness; aquí se comprueba lo mismo desde docker.
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
+    ports:
+      # Solo desde el propio servidor: delante va Nginx con TLS (docs/13_RUNBOOK.md §8).
+      # Publicarlo en todas las interfaces dejaría el bot accesible sin TLS y saltándose el proxy.
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - artifacts:/data/artifacts
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_healthy
+    networks: [chk-network]
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: chk-chatbot-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-chatbot}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-chatbot}   # cambiar fuera de desarrollo
+      POSTGRES_DB: ${POSTGRES_DB:-chatbot}
+    ports:
+      - "127.0.0.1:5432:5432"   # solo loopback (herramientas locales / Alembic)
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [chk-network]
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:v1.14.1
+    container_name: chk-chatbot-qdrant
+    # En despliegue exponer una API key: QDRANT__SERVICE__API_KEY=<secreto> y usar QDRANT_API_KEY en el bot.
+    ports:
+      - "127.0.0.1:6333:6333"   # REST
+      - "127.0.0.1:6334:6334"   # gRPC
+    volumes:
+      - qdrantdata:/qdrant/storage
+    healthcheck:
+      # La imagen no incluye curl/wget: se prueba el puerto con bash.
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/6333' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [chk-network]
+    restart: unless-stopped
+
+networks:
+  chk-network:
+    name: chk-network
+    driver: bridge
+
+volumes:
+  pgdata:
+  qdrantdata:
+  artifacts:

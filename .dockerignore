@@ -1,0 +1,22 @@
+# Contexto de build reducido: nunca enviar secretos ni artefactos al daemon.
+.env
+.env.*
+!.env.example
+.venv/
+.git/
+.gitignore
+__pycache__/
+*.py[cod]
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+data/
+docs/
+# Excepción: el prompt del sistema se construye con el bloque normativo de este documento
+# (`app/agent/prompts.py`), así que el contenedor lo necesita en tiempo de ejecución.
+!docs/09_DICCIONARIO_DATOS.md
+tests/
+spike/
+tasks.ps1

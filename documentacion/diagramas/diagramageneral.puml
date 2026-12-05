@@ -1,0 +1,113 @@
+@startuml
+skinparam linetype ortho
+skinparam shadowing false
+hide circle
+hide methods
+
+' ---------- Entidades propias (PostgreSQL) ----------
+entity "validacion_comprobante" as VC {
+  * id : uuid <<PK>>
+  --
+  * cod_form : int
+  * correlativo : varchar
+  * clave_idempotente : varchar <<UQ>>
+  * veredicto : enum
+  * servicio_disponible : boolean
+  * origen : enum
+  * intento : smallint
+  * validado_en : timestamptz
+  --
+  motivos : jsonb
+  respuesta_cruda : jsonb
+}
+
+entity "validacion_motivo" as VM {
+  * validacion_id : uuid <<FK>>
+  * motivo_codigo : varchar <<FK>>
+}
+
+entity "motivo_validacion" as MV {
+  * codigo : varchar <<PK>>
+  --
+  * descripcion : varchar
+  * severidad : enum
+  * activo : boolean
+}
+
+entity "reintento_validacion" as RV {
+  * id : uuid <<PK>>
+  --
+  * validacion_id : uuid <<FK>>
+  * intentos : smallint
+  * proximo_intento_en : timestamptz
+}
+
+entity "intento_registro" as IR {
+  * id : uuid <<PK>>
+  --
+  * cod_form : int
+  * clave_idempotente : varchar
+  * username : varchar
+  * motivos : jsonb
+  * respuesta_cruda : jsonb
+  * creado_en : timestamptz
+}
+
+entity "estado_transicion" as ET {
+  * id : bigserial <<PK>>
+  --
+  * cod_form : int
+  * correlativo : varchar
+  * estado_origen : varchar
+  * estado_destino : varchar
+  * actor : varchar
+  * ocurrida_en : timestamptz
+  --
+  motivo_codigo : varchar
+}
+
+' ---------- Entidades externas ----------
+entity "FORMITEM\nSQL Server <<externa>>" as FI {
+  eCodItem <<PK>>
+  eCodForm
+  cCorrelativo
+  cCodEstado
+}
+
+entity "USUARIO\nSQL Server <<externa>>" as US {
+  cUsername <<PK>>
+}
+
+' ---------- Relaciones ----------
+VC ||--o{ VM
+MV ||--o{ VM
+
+VC ||--o{ RV : "reintentos"
+
+VC }o..|| FI : "referencia lógica\n(cod_form, correlativo)"
+ET }o..|| FI : "referencia lógica\n(cod_form, correlativo)"
+
+IR }o..o| VC : "misma clave idempotente\n(sin FK)"
+
+note right of VC
+  Clave idempotente compuesta por
+  cod_form + RUC emisor + tipo
+  + serie + número.
+  Garantiza un veredicto vigente
+  por comprobante.
+end note
+
+note bottom of IR
+  Registra los registros impedidos:
+  no existe FK a validacion_comprobante
+  porque el ítem nunca se crea.
+end note
+
+note bottom of FI
+  Sin clave foránea entre motores:
+  la integridad se garantiza en la
+  capa de servicio y en el
+  procedimiento almacenado.
+end note
+
+@enduml

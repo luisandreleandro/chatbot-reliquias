@@ -1,0 +1,234 @@
+<!--
+  Pantalla de administración del contexto por formulario (T10.5).
+
+  Solo la abre el widget cuando `/v1/me` trae `es_admin: true`; el servidor vuelve a comprobar el
+  rol en cada llamada. Las medidas y el aspecto están en `contexto-admin.css`.
+-->
+<section
+  class="ff-admin"
+  role="dialog"
+  aria-label="Contexto del formulario"
+  (keydown.escape)="cerrar()"
+>
+  <header class="ff-admin__cabecera">
+    <div class="ff-admin__texto">
+      <h2 class="ff-admin__titulo">Contexto del formulario</h2>
+      <p class="ff-admin__sub">
+        Vocabulario, reglas y asunciones de negocio. Afectan a <strong>todos</strong> los usuarios
+        del formulario.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="ff-admin__cerrar"
+      (click)="cerrar()"
+      aria-label="Cerrar la administración"
+      title="Cerrar"
+    >
+      ✕
+    </button>
+  </header>
+
+  <div class="ff-admin__selector">
+    <label for="ff-admin-form">Formulario</label>
+    <input
+      id="ff-admin-form"
+      type="number"
+      min="1"
+      inputmode="numeric"
+      placeholder="1092"
+      list="ff-admin-formularios"
+      [ngModel]="codFormTexto()"
+      (ngModelChange)="cambiarFormulario($event)"
+    />
+    <datalist id="ff-admin-formularios">
+      @for (formulario of formularios(); track formulario.cod_form) {
+        <option [value]="formulario.cod_form">{{ formulario.nombre }}</option>
+      }
+    </datalist>
+    <button
+      type="button"
+      class="ff-admin__boton"
+      [disabled]="codFormTexto() === null || api.cargando()"
+      (click)="cargar()"
+    >
+      Cargar
+    </button>
+    <button type="button" class="ff-admin__boton ff-admin__boton--suave" (click)="alternarHistorial()">
+      {{ viendoHistorial() ? 'Ver contexto' : 'Ver historial' }}
+    </button>
+  </div>
+
+  @if (api.error(); as error) {
+    <p class="ff-admin__error" role="alert">{{ error }}</p>
+  }
+
+  @if (api.cargando()) {
+    <p class="ff-admin__estado">Cargando el contexto…</p>
+  } @else if (viendoHistorial()) {
+    <div class="ff-admin__tabla">
+      @if (api.historial().length === 0) {
+        <p class="ff-admin__vacio">Todavía no hay cambios registrados para este formulario.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Cuándo</th>
+              <th>Quién</th>
+              <th>Operación</th>
+              <th>Entrada</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (cambio of api.historial(); track cambio.id) {
+              <tr>
+                <td class="ff-admin__numero">{{ fechaDeCambio(cambio) }}</td>
+                <td>{{ cambio.username }}</td>
+                <td>{{ cambio.operacion }}</td>
+                <td class="ff-admin__clave">{{ resumenDeCambio(cambio) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  } @else {
+    <!-- Alta y edición comparten formulario: `editandoId` decide qué se envía. -->
+    <div class="ff-admin__form">
+      <div class="ff-admin__form-titulo">
+        @if (editandoId()) {
+          <span>Editando una entrada</span>
+        } @else {
+          <span>Nueva entrada</span>
+        }
+        <span class="ff-admin__ayuda">{{ ayudaDelTipo(borrador().tipo) }}</span>
+      </div>
+
+      <div class="ff-admin__campos">
+        <label class="ff-admin__campo">
+          <span>Tipo</span>
+          <select
+            [ngModel]="borrador().tipo"
+            (ngModelChange)="actualizarBorrador({ tipo: $event })"
+          >
+            @for (tipo of tipos; track tipo.valor) {
+              <option [ngValue]="tipo.valor">{{ tipo.etiqueta }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="ff-admin__campo">
+          <span>Lo que dice el usuario</span>
+          <input
+            type="text"
+            [maxlength]="limiteClave"
+            placeholder="importe facturado"
+            [ngModel]="borrador().clave"
+            (ngModelChange)="actualizarBorrador({ clave: $event })"
+          />
+        </label>
+
+        <label class="ff-admin__campo ff-admin__campo--ancho">
+          <span>Texto o palabras del catálogo</span>
+          <textarea
+            rows="2"
+            [maxlength]="limiteValor"
+            placeholder="importe"
+            [ngModel]="borrador().valor"
+            (ngModelChange)="actualizarBorrador({ valor: $event })"
+          ></textarea>
+        </label>
+
+        <label class="ff-admin__campo">
+          <span>Campo (opcional)</span>
+          <input
+            type="text"
+            [maxlength]="limiteClave"
+            placeholder="IMPORTE"
+            [ngModel]="borrador().campo"
+            (ngModelChange)="actualizarBorrador({ campo: $event })"
+          />
+        </label>
+
+        <label class="ff-admin__campo">
+          <span>Prioridad</span>
+          <input
+            type="number"
+            [min]="minimoPrioridad"
+            [max]="maximoPrioridad"
+            [ngModel]="borrador().prioridad"
+            (ngModelChange)="actualizarBorrador({ prioridad: $event })"
+          />
+        </label>
+      </div>
+
+      <div class="ff-admin__form-acciones">
+        <button
+          type="button"
+          class="ff-admin__boton"
+          [disabled]="!puedeGuardar()"
+          (click)="guardar()"
+        >
+          {{ editandoId() ? 'Guardar cambios' : 'Añadir' }}
+        </button>
+        @if (editandoId()) {
+          <button type="button" class="ff-admin__boton ff-admin__boton--suave" (click)="cancelarEdicion()">
+            Cancelar
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="ff-admin__tabla">
+      @if (api.total() === 0) {
+        <p class="ff-admin__vacio">Este formulario no tiene contexto cargado.</p>
+      } @else {
+        <table>
+          <thead>
+            <tr>
+              <th>Tipo</th>
+              <th>Clave</th>
+              <th>Valor</th>
+              <th>Campo</th>
+              <th>Prioridad</th>
+              <th>Estado</th>
+              <th aria-label="Acciones"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entrada of api.entradas(); track entrada.id) {
+              <tr [class.ff-admin__fila--inactiva]="!entrada.activo">
+                <td>
+                  <span
+                    class="ff-admin__etiqueta"
+                    [class.ff-admin__etiqueta--prompt]="!esTermino(entrada.tipo)"
+                  >{{ etiquetaDeTipo(entrada.tipo) }}</span>
+                </td>
+                <td class="ff-admin__clave">{{ entrada.clave }}</td>
+                <td>{{ entrada.valor }}</td>
+                <td><code>{{ entrada.campo || '—' }}</code></td>
+                <td class="ff-admin__numero">{{ entrada.prioridad }}</td>
+                <td>{{ entrada.activo ? 'Activa' : 'Inactiva' }}</td>
+                <td class="ff-admin__acciones">
+                  <button type="button" (click)="editar(entrada)">Editar</button>
+                  <button type="button" (click)="alternarActivo(entrada)">
+                    {{ entrada.activo ? 'Desactivar' : 'Activar' }}
+                  </button>
+                  <button type="button" class="ff-admin__peligro" (click)="borrar(entrada)">
+                    Baja
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    <p class="ff-admin__nota">
+      Los <strong>sinónimos</strong> y <strong>términos</strong> alimentan la búsqueda de campos; las
+      <strong>reglas</strong> y <strong>asunciones</strong> viajan al prompt del formulario, con
+      presupuesto de caracteres. Nunca se guardan valores de registros.
+    </p>
+  }
+</section>

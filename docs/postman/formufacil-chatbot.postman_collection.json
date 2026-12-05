@@ -1,0 +1,194 @@
+{
+  "info": {
+    "name": "FormuFácil Chatbot (API)",
+    "description": "Colección de prueba manual de la API del chatbot.\n\n**Antes de empezar**\n1. `docker compose up -d postgres qdrant` (SQL Server es externo).\n2. `python -m poetry run alembic upgrade head` (o `tasks.ps1 db-upgrade`) para crear el esquema.\n3. `tasks.ps1 run` → la API queda en http://127.0.0.1:8000.\n4. Genera un token: `python -m poetry run python -m scripts.make_token --minutos 120` y copia la última línea (empieza por `eyJ...`) en la variable `token` de esta colección.\n\n**Qué probar**\n- `GET /ready` → estado de SQL Server, PostgreSQL, modelo, Qdrant y embeddings.\n- `POST /v1/chat` → pregunta real al agente. Guarda el `conversation_id` devuelto (lo hace automáticamente el script de la pestaña *Tests*) para probar el **multi-turno**: la segunda petición \"¿y los rechazados?\" se resuelve sobre la misma conversación.\n- `POST /v1/chat (SSE)` → los eventos llegan como texto (`tool_start`, `tool_end`, `token`, `done`). Postman los muestra en crudo; para verlos en directo va mejor `curl -N`.\n\n**Códigos de error esperados:** 401 token inválido o caducado · 403 sin acceso al bot o formulario no habilitado · 404 recurso inexistente o ajeno · 422 cuerpo inválido · 429 cuota superada (30/min por usuario; mira `Retry-After`) · 502 fallo del modelo o de la base de datos.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "token", "value": "" },
+    { "key": "cod_form", "value": "1092" },
+    { "key": "conversation_id", "value": "" }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Infraestructura",
+      "item": [
+        {
+          "name": "health (liveness, sin token)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] },
+            "description": "No consulta dependencias: si lo hiciera, un fallo ajeno reiniciaría el contenedor."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"200 y status ok\", () => {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().status).to.eql(\"ok\");", "});"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ready (readiness)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/ready", "host": ["{{base_url}}"], "path": ["ready"] },
+            "description": "503 si falta SQL Server, PostgreSQL o el modelo. Qdrant y embeddings son opcionales (se informan)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"el servicio está listo\", () => {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().checks.sqlserver).to.eql(true);", "  pm.expect(pm.response.json().checks.postgres).to.eql(true);", "});"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Identidad",
+      "item": [
+        {
+          "name": "me (usuario y formularios habilitados)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/v1/me", "host": ["{{base_url}}"], "path": ["v1", "me"] },
+            "description": "Comprueba el JWT y la puerta cUsaChatbot. Copia un cod_form de la respuesta a la variable cod_form."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"devuelve el alcance\", () => {", "  pm.response.to.have.status(200);", "  const cuerpo = pm.response.json();", "  pm.expect(cuerpo.formularios.length).to.be.above(0);", "  pm.collectionVariables.set(\"cod_form\", String(cuerpo.formularios[0].cod_form));", "});"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Chat",
+      "item": [
+        {
+          "name": "chat (pregunta)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cod_form\": {{cod_form}},\n  \"message\": \"¿cuántos registros hay en total?\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/v1/chat", "host": ["{{base_url}}"], "path": ["v1", "chat"] },
+            "description": "Un turno completo: el agente consulta SQL Server con sus tools y responde. Guarda el conversation_id para el siguiente turno."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"responde\", () => {", "  pm.response.to.have.status(200);", "  const cuerpo = pm.response.json();", "  pm.expect(cuerpo.answer).to.be.a(\"string\").and.not.empty;", "  pm.collectionVariables.set(\"conversation_id\", cuerpo.conversation_id);", "});"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "chat (segundo turno: «¿y los rechazados?»)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cod_form\": {{cod_form}},\n  \"conversation_id\": \"{{conversation_id}}\",\n  \"message\": \"¿y cuántos están rechazados?\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/v1/chat", "host": ["{{base_url}}"], "path": ["v1", "chat"] },
+            "description": "Multi-turno: reutiliza la conversación anterior. El agente debe entender la elipsis."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"mantiene la conversación\", () => {", "  pm.response.to.have.status(200);", "  pm.expect(pm.response.json().conversation_id).to.eql(pm.collectionVariables.get(\"conversation_id\"));", "});"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "chat (SSE: stream = true)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "Accept", "value": "text/event-stream" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cod_form\": {{cod_form}},\n  \"message\": \"¿cuántos están anulados?\",\n  \"stream\": true\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/v1/chat", "host": ["{{base_url}}"], "path": ["v1", "chat"] },
+            "description": "Eventos SSE: tool_start, tool_end, token (la respuesta troceada) y done. Postman los muestra en crudo; con `curl -N` se ven llegar en directo."
+          }
+        },
+        {
+          "name": "chat (formulario no habilitado → 403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cod_form\": 99999,\n  \"message\": \"¿cuántos hay?\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{base_url}}/v1/chat", "host": ["{{base_url}}"], "path": ["v1", "chat"] },
+            "description": "El alcance lo decide el servidor: se rechaza antes de llamar al modelo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.test(\"403 antes de gastar tokens\", () => {", "  pm.response.to.have.status(403);", "  pm.expect(pm.response.json().error.code).to.eql(\"FORMULARIO_NO_HABILITADO\");", "});"]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Memoria",
+      "item": [
+        {
+          "name": "memory (lo que el bot recuerda)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/v1/memory", "host": ["{{base_url}}"], "path": ["v1", "memory"] },
+            "description": "Solo la memoria del usuario del token."
+          }
+        },
+        {
+          "name": "memory (borrar todo)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": { "raw": "{{base_url}}/v1/memory", "host": ["{{base_url}}"], "path": ["v1", "memory"] },
+            "description": "Borra la memoria del usuario en PostgreSQL y en Qdrant."
+          }
+        }
+      ]
+    }
+  ]
+}

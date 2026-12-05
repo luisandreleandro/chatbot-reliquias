@@ -1,0 +1,26 @@
+﻿.demo {
+  max-width: 720px;
+  padding: 48px 24px;
+  margin: 0 auto;
+}
+
+.demo h1 {
+  margin: 0 0 12px;
+  font-size: 1.5rem;
+}
+
+.demo p {
+  margin: 0 0 12px;
+  color: #5b6b7c;
+  line-height: 1.5;
+}
+
+.demo__nota {
+  font-size: 0.86rem;
+}
+
+.demo code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #e9eff6;
+}

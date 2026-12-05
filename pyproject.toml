@@ -1,0 +1,128 @@
+[project]
+name = "formufacil-chatbot"
+version = "0.1.0"
+description = "Agente conversacional (FastAPI) para consultar registros de formularios de FormuFácil"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+license = { text = "Proprietary" }
+authors = [{ name = "HyperGIS" }]
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "sqlalchemy[asyncio]>=2.0.36",
+    "pyodbc>=5.2",
+    "asyncpg>=0.30",
+    "alembic>=1.14",
+    "openai>=1.57",
+    "pyjwt>=2.10",
+    "structlog>=24.4",
+    "tenacity>=9.0",
+    "rapidfuzz>=3.11",
+    "slowapi>=0.1.9",
+]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.group.dev.dependencies]
+pytest = ">=8.3"
+pytest-asyncio = ">=0.24"
+pytest-cov = ">=6.0"
+httpx = ">=0.28"
+ruff = ">=0.9"
+mypy = ">=1.13"
+
+[tool.poetry.group.vector.dependencies]
+# Fijado a la serie del servidor del compose (`qdrant/qdrant:v1.14.1`): el cliente avisa —y puede
+# romper— si la versión mayor no coincide o la menor difiere en más de 1.
+qdrant-client = ">=1.14,<1.16"
+
+[tool.poetry.group.chart.dependencies]
+# Gráficos (T9.1): convierte el **spec Vega-Lite** que genera la tool en PNG/SVG. Se elige esta
+# librería y no `matplotlib` para que haya **una sola fuente de verdad** del gráfico (el spec): la
+# imagen es una representación suya, así que lo que el front pinte y lo que el usuario descargue no
+# pueden divergir. Trae el motor de Vega embebido (no necesita red ni Node).
+vl-convert-python = ">=1.9"
+
+[tool.poetry.requires-plugins]
+poetry-plugin-export = ">=1.8"
+
+[build-system]
+requires = ["poetry-core>=2.0"]
+build-backend = "poetry.core.masonry.api"
+
+# ---------------------------------------------------------------- ruff
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["app", "scripts", "tests"]
+extend-exclude = ["migrations/versions", "docs"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle
+    "F",    # pyflakes
+    "I",    # isort
+    "N",    # pep8-naming
+    "UP",   # pyupgrade
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "SIM",  # flake8-simplify
+    "RET",  # flake8-return
+    "PTH",  # flake8-use-pathlib
+    "ASYNC",
+    "T20",  # flake8-print (solo scripts)
+    "RUF",
+]
+ignore = [
+    "RUF001",
+    "RUF002",
+    "RUF003",  # se permite español con tildes
+    "N818",  # las excepciones se nombran en español (`SinAccesoAlBot`), la semántica la da `ApiError`
+]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["T20"]
+"spike/*" = ["T20"]
+# El golden set y las pruebas de integración imprimen informes de diagnóstico (`pytest -s`).
+"tests/**" = ["T20"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "scripts"]
+
+# ---------------------------------------------------------------- mypy
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+files = ["app", "scripts"]
+exclude = ["^migrations/"]
+
+[[tool.mypy.overrides]]
+module = ["pyodbc", "qdrant_client.*", "vl_convert"]
+ignore_missing_imports = true
+
+# ---------------------------------------------------------------- pytest
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+# Los casos `golden` llaman a Azure OpenAI (tokens y minutos): se ejecutan en su propia tarea
+# (`-m golden`, ver `tasks.ps1`), no en el `check` de cada día.
+addopts = "-q --strict-markers -m 'not golden'"
+markers = [
+    "unit: pruebas unitarias rápidas (sin red, sin LLM)",
+    "integration: requiere conectividad a SQL Server/postgres/qdrant",
+    "security: pruebas de seguridad (ACL, JWT, inyección)",
+    "golden: ejecuta el golden set contra Azure OpenAI (consume tokens)",
+]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = ["pragma: no cover", "if TYPE_CHECKING:", "raise NotImplementedError"]

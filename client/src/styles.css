@@ -1,0 +1,12 @@
+﻿/* Estilos globales de la demo: lo minimo para que el widget se vea bien. */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
+  color: #1c2733;
+  background: #f4f7fa;
+}

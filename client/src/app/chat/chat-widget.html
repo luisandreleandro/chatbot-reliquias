@@ -1,0 +1,337 @@
+<!--
+  Widget del asistente: icono flotante abajo a la derecha y panel que se levanta desde abajo.
+  El layout (40 px del icono, 0 px del panel, 60 % de alto, 50 % de ancho, mínimo 780 px y el
+  comportamiento responsivo) está en `chat-widget.css`.
+-->
+<div class="ff-widget">
+  <!--
+    El icono **solo existe con el panel cerrado**. Con el chat abierto estorbaba: el botón de cerrar
+    de la cabecera es suficiente y el icono se comía el pie del panel.
+  -->
+  @if (!abierto()) {
+    <button
+      type="button"
+      class="ff-burbuja"
+      (click)="alternar()"
+      aria-controls="ff-panel-asistente"
+      aria-label="Abrir el asistente de registros"
+      title="Asistente de registros"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path
+          d="M4 5.5A2.5 2.5 0 016.5 3h11A2.5 2.5 0 0120 5.5v7a2.5 2.5 0 01-2.5 2.5H9l-5 4z"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linejoin="round"
+        />
+        <circle cx="8.5" cy="9" r="1.2" fill="currentColor" />
+        <circle cx="12" cy="9" r="1.2" fill="currentColor" />
+        <circle cx="15.5" cy="9" r="1.2" fill="currentColor" />
+      </svg>
+    </button>
+  }
+
+  <!-- Panel: pegado abajo y a la derecha (0 px), 60 % de alto y 50 % de ancho. -->
+  <section
+    id="ff-panel-asistente"
+    class="ff-panel"
+    [class.ff-panel--abierto]="abierto()"
+    [attr.aria-hidden]="!abierto()"
+    [attr.inert]="abierto() ? null : ''"
+    role="dialog"
+    aria-label="Asistente de registros de FormuFácil"
+    (keydown.escape)="cerrar()"
+  >
+    <header class="ff-cabecera">
+      <div class="ff-cabecera__texto">
+        <h2 class="ff-titulo">Asistente de registros</h2>
+        @if (chat.usuario(); as usuario) {
+          <p class="ff-subtitulo" [title]="usuario.username">
+            {{ usuario.username }}
+            @if (chat.formulario(); as formulario) {
+              · {{ formulario.nombre }}
+            }
+          </p>
+        } @else {
+          <p class="ff-subtitulo">Consulta los datos de tus formularios</p>
+        }
+      </div>
+
+      <div class="ff-cabecera__acciones">
+        @if (chat.identificado()) {
+          <button type="button" class="ff-boton-suave" (click)="chat.reiniciar()">
+            Nueva conversación
+          </button>
+        }
+        <!--
+          Administración del contexto: solo para quien trae `is_admin` en `/v1/me` (D82). El
+          servidor vuelve a comprobar el rol, así que no enseñarlo es usabilidad, no seguridad.
+        -->
+        @if (chat.esAdmin()) {
+          <button
+            type="button"
+            class="ff-boton-suave"
+            (click)="adminAbierto.set(true)"
+            title="Contexto de negocio del formulario"
+          >
+            Contexto
+          </button>
+        }
+        <!-- Botón de cerrar, arriba: es lo que pidió el equipo. -->
+        <button
+          type="button"
+          class="ff-boton-icono"
+          (click)="cerrar()"
+          aria-label="Ocultar el asistente"
+          title="Ocultar"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path
+              d="M6 6l12 12M18 6L6 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    @if (!chat.hayToken()) {
+      <!-- Demo: el portal pone el token; aquí se pega para poder probar el widget solo. -->
+      <div class="ff-acceso">
+        <h3>Falta el token de acceso</h3>
+        <p>
+          Pega un JWT válido (el que emite el portal). Se guarda solo en este navegador y se envía
+          en la cabecera <code>Authorization</code>.
+        </p>
+        <textarea
+          class="ff-acceso__campo"
+          rows="4"
+          placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+          [value]="tokenPegado()"
+          (input)="tokenPegado.set($any($event.target).value)"
+        ></textarea>
+        <button type="button" class="ff-boton" [disabled]="!tokenPegado().trim()" (click)="guardarToken()">
+          Usar este token
+        </button>
+      </div>
+    } @else if (chat.cargando()) {
+      <div class="ff-estado">Comprobando tu acceso…</div>
+    } @else if (!chat.identificado()) {
+      <div class="ff-acceso">
+        <h3>No se pudo validar el acceso</h3>
+        <p>{{ chat.error() ?? 'El token no es válido o no tiene el asistente habilitado.' }}</p>
+        <button type="button" class="ff-boton-suave" (click)="chat.cerrarSesion()">
+          Usar otro token
+        </button>
+      </div>
+    } @else {
+      @if (chat.usuario()?.formularios?.length) {
+        <div class="ff-selector">
+          <label for="ff-formulario">Formulario</label>
+          <!--
+            `[ngModel]` + `[ngValue]` y no `[value]`: con opciones generadas dinámicamente, un
+            `[value]` sobre el `<select>` no siempre llega a seleccionar la opción (el navegador
+            pinta la primera) y el desplegable acababa enseñando un formulario distinto del que el
+            bot estaba usando. Con `[ngValue]` el valor es el número de verdad, no un texto.
+          -->
+          <select
+            id="ff-formulario"
+            [ngModel]="chat.formulario()?.cod_form ?? null"
+            (ngModelChange)="cambiarFormulario($event)"
+          >
+            @for (formulario of chat.usuario()!.formularios; track formulario.cod_form) {
+              <option [ngValue]="formulario.cod_form">
+                {{ formulario.nombre }}
+                @if (formulario.prefijo) {
+                  ({{ formulario.prefijo }})
+                }
+              </option>
+            }
+          </select>
+        </div>
+      } @else {
+        <div class="ff-estado">Tu usuario no tiene ningún formulario habilitado.</div>
+      }
+
+      <div class="ff-mensajes" #lista>
+        @if (chat.mensajes().length === 0) {
+          <div class="ff-vacio">
+            <p class="ff-vacio__titulo">Pregúntame por tus registros</p>
+            <ul class="ff-vacio__ejemplos">
+              <li><button type="button" (click)="borrador.set('¿Cuántos comprobantes están rechazados?')">¿Cuántos comprobantes están rechazados?</button></li>
+              <li><button type="button" (click)="borrador.set('¿Cuál es el monto bruto valorizado del item CHV0000000001?')">¿Cuál es el monto bruto valorizado del item CHV0000000001?</button></li>
+              <li><button type="button" (click)="borrador.set('¿Cuántos comprobantes han vencido hasta antes de hoy?')">¿Cuántos comprobantes han vencido hasta antes de hoy?</button></li>
+            </ul>
+          </div>
+        }
+
+        @for (mensaje of chat.mensajes(); track mensaje.id) {
+          <article class="ff-mensaje" [class.ff-mensaje--usuario]="mensaje.rol === 'user'">
+            <div class="ff-burbuja-texto">
+              @if (mensaje.texto) {
+                <p class="ff-texto">{{ mensaje.texto }}</p>
+              }
+
+              @if (mensaje.enCurso || (chat.ocupado() && mensaje.rol === 'assistant' && !mensaje.texto)) {
+                <p class="ff-progreso">
+                  <span class="ff-puntos" aria-hidden="true"><i></i><i></i><i></i></span>
+                  @if (mensaje.enCurso) {
+                    Consultando {{ mensaje.enCurso }}…
+                  } @else {
+                    Pensando…
+                  }
+                </p>
+              }
+
+              @if (mensaje.herramientas.length) {
+                <ul class="ff-herramientas">
+                  @for (herramienta of mensaje.herramientas; track $index) {
+                    <li [class.ff-herramientas__fallo]="!herramienta.ok">
+                      {{ herramienta.name }} · {{ herramienta.ms }} ms
+                      @if (!herramienta.ok) {
+                        · sin datos
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+
+              @if (mensaje.error) {
+                <p class="ff-error">{{ mensaje.error }}</p>
+              }
+
+              <!--
+                Gráficos del turno (T9.18): el servidor manda los datos `{tipo, titulo, series}` y
+                **el cliente dibuja** con Chart.js. Sale siempre que la respuesta sea un reparto (un
+                ranking, una distribución por sección), sin que el usuario tenga que pedirlo.
+              -->
+              @for (grafico of mensaje.graficos; track $index) {
+                <ff-grafico [grafico]="grafico" />
+              }
+
+              <!--
+                Artefactos del turno (Fase 9): los archivos generados se descargan. La imagen se
+                pinta desde un `blob:` porque `/v1/artifacts/{id}` exige el token del usuario y el
+                navegador no lo manda al cargar una imagen.
+              -->
+              @if (mensaje.artefactos.length) {
+                <div class="ff-artefactos">
+                  @for (artefacto of mensaje.artefactos; track artefacto.id) {
+                    <figure class="ff-artefacto">
+                      <!--
+                        La imagen del gráfico no se pinta: el gráfico ya está dibujado arriba (con
+                        sus datos). Aquí queda el **archivo** descargable, que sí se puede guardar.
+                      -->
+                      @if (!esGrafico(artefacto)) {
+                        @if (previaDe(artefacto); as previa) {
+                          <img class="ff-artefacto__imagen" [src]="previa" [alt]="artefacto.title || 'Archivo'" />
+                        } @else {
+                          <p class="ff-artefacto__cargando">Preparando el archivo…</p>
+                        }
+                      }
+                      <figcaption class="ff-artefacto__pie">
+                        <span class="ff-artefacto__titulo">{{ artefacto.title || 'Archivo' }}</span>
+                        <button
+                          type="button"
+                          class="ff-artefacto__descarga"
+                          (click)="descargar(artefacto)"
+                          title="Descargar la imagen"
+                        >
+                          Descargar
+                        </button>
+                      </figcaption>
+                    </figure>
+                  }
+                </div>
+              }
+
+              <!--
+                Valorar la respuesta: es la señal de calidad más directa del piloto. Solo aparece
+                en respuestas ya cerradas y con `messageId` (el servidor exige ese identificador).
+              -->
+              @if (mensaje.rol === 'assistant' && mensaje.messageId && !chat.ocupado()) {
+                <div class="ff-valoracion">
+                  @if (mensaje.valoracion) {
+                    <span class="ff-valoracion__gracias">
+                      @if (mensaje.valoracion === 1) {
+                        Gracias, me alegro de que sirviera.
+                      } @else {
+                        Gracias, lo tendré en cuenta.
+                      }
+                    </span>
+                  } @else {
+                    <span class="ff-valoracion__pregunta">¿Te sirvió?</span>
+                    <button
+                      type="button"
+                      class="ff-valoracion__boton"
+                      (click)="valorar(mensaje.id, 1)"
+                      aria-label="Sí, me sirvió"
+                      title="Sí, me sirvió"
+                    >
+                      👍
+                    </button>
+                    <button
+                      type="button"
+                      class="ff-valoracion__boton"
+                      (click)="valorar(mensaje.id, -1)"
+                      aria-label="No me sirvió"
+                      title="No me sirvió"
+                    >
+                      👎
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </article>
+        }
+      </div>
+
+      @if (chat.error() && !chat.ocupado()) {
+        <div class="ff-aviso">{{ chat.error() }}</div>
+      }
+
+      <footer class="ff-pie">
+        <textarea
+          #entrada
+          class="ff-entrada"
+          rows="2"
+          [placeholder]="
+            chat.formulario()
+              ? 'Escribe tu pregunta sobre «' + chat.formulario()!.nombre + '»'
+              : 'Elige un formulario para empezar'
+          "
+          [disabled]="chat.ocupado() || !chat.formulario()"
+          [attr.maxlength]="limite"
+          [value]="borrador()"
+          (input)="borrador.set($any($event.target).value)"
+          (keydown)="alPulsarEnter($event)"
+        ></textarea>
+
+        <div class="ff-pie__acciones">
+          @if (cercaDelLimite()) {
+            <span class="ff-contador">{{ borrador().length }}/{{ limite }}</span>
+          }
+          <button type="button" class="ff-boton" [disabled]="!puedeEnviar()" (click)="enviar()">
+            @if (chat.ocupado()) {
+              <span class="ff-girando" aria-hidden="true"></span>
+            }
+            Enviar
+          </button>
+        </div>
+      </footer>
+    }
+  </section>
+
+  <!--
+    Administración del contexto por formulario (T10.5). Es un panel propio, por encima del chat
+    (`z-index` mayor): se abre desde el botón «Contexto» de la cabecera y se cierra solo.
+  -->
+  @if (adminAbierto()) {
+    <ff-contexto-admin (cerrado)="adminAbierto.set(false)" />
+  }
+</div>

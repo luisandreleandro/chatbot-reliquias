@@ -1,0 +1,37 @@
+﻿CodItem,Correlativo,Formulario,FechaRegistro,UsuarioCreador,UsuarioActualizador,Estado,Comentarios,Anulado,Finalizado,CodArea,CodEmpresa
+209745,COM1000000011,Registro de Comprobantes,2026-06-18 12:21:10.647,mediavisualempresa@gmail.com,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,78,1
+209747,COM1000000013,Registro de Comprobantes,2026-06-18 14:54:52.683,mediavisualempresa@gmail.com,jcruz@agmr.ca,RECHAZADO,NULL,NO,NO,78,1
+209749,COM1000000015,Registro de Comprobantes,2026-06-22 09:13:04.720,asistente.finanzas@serproindsac.com,ananez@agmr.ca,RECHAZADO,,NO,NO,81,1
+209769,COM1000000035,Registro de Comprobantes,2026-07-01 17:45:56.673,v.valverde@minexproducts.com,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,57,1
+209772,COM1000000038,Registro de Comprobantes,2026-07-01 17:59:00.173,v.valverde@minexproducts.com,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,57,1
+209773,COM1000000039,Registro de Comprobantes,2026-07-01 18:01:11.810,v.valverde@minexproducts.com,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,57,1
+209774,COM1000000040,Registro de Comprobantes,2026-07-01 18:02:52.967,v.valverde@minexproducts.com,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,57,1
+209776,COM1000000042,Registro de Comprobantes,2026-07-02 09:25:58.497,RUBEN.ROJO@MACONED.COM,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,73,1
+209785,COM1000000051,Registro de Comprobantes,2026-07-03 22:11:26.680,justouretacarlos@gmail.com,ananez@agmr.ca,RECHAZADO,ENVIO NOTA DE CREDITO PARA CORREGIR FACTURA,NO,NO,90,1
+209799,COM1000000065,Registro de Comprobantes,2026-07-08 09:56:10.797,ventas.industria2@imptec.com.pe,ananez@agmr.ca,RECHAZADO,"CONDICION DE VENTA ES AL CONTADO, AUN NO SE HA GENERADO GUIA DE REMISION NI ENTREGA DE PEDIDO.",NO,NO,97,1
+209800,COM1000000066,Registro de Comprobantes,2026-07-08 14:42:42.907,igardiherramientas@igardi.com,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,89,1
+209802,COM1000000068,Registro de Comprobantes,2026-07-08 14:52:16.863,asanchez@tecflex.com,jcruz@agmr.ca,RECHAZADO,REGISTRO DE FACTURA PARA PAGO,NO,NO,99,1
+209816,COM1000000082,Registro de Comprobantes,2026-07-09 18:56:56.100,yubets99@gmail.com,jcruz@agmr.ca,RECHAZADO,"Buenas noches estimados señores: Es la primera vez que ingreso y hago uso de los formularios de pago dentro de esta plataforma. Por favor confirmar si están correctamente subidas los comprobantes y demás documentos que sustenten el pago de la factura. Esperando su pronta respuesta me despido. Atte: Yude Betsy Espinoza Benito Cel:954888690  ",NO,NO,106,1
+209833,COM1000000099,Registro de Comprobantes,2026-07-14 11:28:47.150,ana.sirlupu@yokogawa.com,jcruz@agmr.ca,RECHAZADO,"ESTA FACTURA ES UN ADELANTO DEL 100% NO HAY NINGUN CARGO DE GUIA DE REMISION ",NO,NO,98,1
+209859,COM1000000125,Registro de Comprobantes,2026-07-16 09:32:21.983,rvargas@geohidraulica.com.pe,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,134,1
+209862,COM1000000128,Registro de Comprobantes,2026-07-16 12:04:25.713,hydrotronic_sac@yahoo.es,jcruz@agmr.ca,RECHAZADO,Los repuestos están instalados en los Filtros Prensa,NO,NO,132,1
+209881,COM1000000147,Registro de Comprobantes,2026-07-17 20:10:05.960,justouretacarlos@gmail.com,ananez@agmr.ca,RECHAZADO,ENVIO FACTURA SEGUN ORDEN DE COMPRA 1509,NO,NO,90,1
+209882,COM1000000148,Registro de Comprobantes,2026-07-18 07:41:31.587,justouretacarlos@gmail.com,ananez@agmr.ca,RECHAZADO,ALQUILER DE CAMIONETA MAQUINA SECA MES DE MAYO,NO,NO,90,1
+209883,COM1000000149,Registro de Comprobantes,2026-07-18 07:49:29.797,justouretacarlos@gmail.com,ananez@agmr.ca,RECHAZADO,ALQUILER DE CAMINETA A TODO COSTO MES DE JUNIO,NO,NO,90,1
+209884,COM1000000150,Registro de Comprobantes,2026-07-18 07:54:38.603,justouretacarlos@gmail.com,ananez@agmr.ca,RECHAZADO,"ALQUILER DE CAMIONETA MAQUINA SECA ",NO,NO,90,1
+209896,COM1000000159,Registro de Comprobantes,2026-07-21 11:16:16.907,cobranzas2@invesux.com.pe,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,135,1
+209938,COM1000000198,Registro de Comprobantes,2026-07-27 15:38:54.550,infocreditos@carp.pe,jcruz@agmr.ca,RECHAZADO,F001-38399 27-07-2026,NO,NO,154,1
+209939,COM1000000199,Registro de Comprobantes,2026-07-27 15:42:04.533,infocreditos@carp.pe,jcruz@agmr.ca,RECHAZADO,F001-38400 27/07/2026,NO,NO,154,1
+210017,COM1000000263,Registro de Comprobantes,2026-08-10 12:11:08.687,vgutierrez@psagroup.pe,jcruz@agmr.ca,RECHAZADO,NULL,NO,NO,181,1
+210023,COM1000000269,Registro de Comprobantes,2026-08-11 08:26:12.070,rvargas@geohidraulica.com.pe,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,134,1
+210042,COM1000000287,Registro de Comprobantes,2026-08-12 15:26:12.517,facturacion@grupomanrique.com,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,115,1
+210047,COM1000000292,Registro de Comprobantes,2026-08-12 20:38:39.367,soporte@ib1tech.com,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,188,1
+210054,COM1000000299,Registro de Comprobantes,2026-08-13 16:17:20.033,"liz.aguedo@sandvik.com ",ananez@agmr.ca,RECHAZADO,NULL,NO,NO,190,1
+210095,COM1000000334,Registro de Comprobantes,2026-08-18 14:32:47.897,cardenas_cw@hotmail.com,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,187,1
+210104,COM1000000343,Registro de Comprobantes,2026-08-19 08:12:24.433,l.beriche@airex.com.pe,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,202,1
+210127,COM1000000360,Registro de Comprobantes,2026-08-20 16:33:41.800,serviciosrodalva@rodalva.com,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,185,1
+210129,COM1000000362,Registro de Comprobantes,2026-08-20 23:58:37.997,cardenas_cw@hotmail.com,jcruz@agmr.ca,RECHAZADO,NULL,NO,NO,187,1
+210169,COM1000000396,Registro de Comprobantes,2026-08-25 21:16:32.467,pool.g2022@gmail.com,ananez@agmr.ca,RECHAZADO,FACTURA SERV. DE TRASLADO DE AGUA C/CISTERNA A POZAS DE PERFORACION DEL 26-06-2026 AL 25-07-26 (EXPLORACIONES) CON PLACA AFZ-881 MARCA HINO,NO,NO,146,1
+210170,COM1000000397,Registro de Comprobantes,2026-08-25 21:46:03.777,pool.g2022@gmail.com,ananez@agmr.ca,RECHAZADO,"FACTURA DE ALQUILER DE CAMIÓN CISTERNA (RIEGO DE VIAS) DEL 26-06-2026 AL 25-07-26, CON PLACA BBS-873 MARCA VOLVO.",NO,NO,146,1
+210181,COM1000000407,Registro de Comprobantes,2026-08-26 17:09:35.747,mitzi.castro@draeger.com,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,166,1
+210193,COM1000000416,Registro de Comprobantes,2026-08-28 09:01:24.547,gestoresfacturacion@liderman.com.pe,ananez@agmr.ca,RECHAZADO,NULL,NO,NO,219,1

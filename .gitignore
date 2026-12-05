@@ -1,0 +1,15 @@
+.env
+.venv/
+
+# Artefactos en desarrollo: PNG de gráficos con cifras de registros reales (`ARTIFACTS_DIR`).
+# Nada de esto se versiona: es estado de ejecución, no código.
+data/
+
+__pycache__/
+*.pyc
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/

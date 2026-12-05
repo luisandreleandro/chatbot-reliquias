@@ -1,0 +1,366 @@
+/* ============================================================================
+   Pantalla de administración del contexto por formulario (T10.5).
+
+   Misma familia visual que el widget del asistente (ver `chat-widget.css`), pero
+   es un panel propio:
+
+     · panel ..... pegado (0 px) abajo y a la derecha, 85 % del alto y 60 % del
+                   ancho con mínimo de 900 px (la tabla necesita ancho)
+     · por debajo de 1000 px de ancho ocupa todo el ancho, y en pantallas bajas
+       sube de alto, para que la tabla siga siendo usable
+     · z-index ....  70 (por encima del chat, que usa 60)
+
+   Respeta `prefers-reduced-motion`.
+   ============================================================================ */
+
+:host {
+  --ff-azul: #1b5fa8;
+  --ff-azul-oscuro: #14477c;
+  --ff-azul-claro: #eaf2fb;
+  --ff-texto: #1c2733;
+  --ff-texto-suave: #5b6b7c;
+  --ff-borde: #d8e2ec;
+  --ff-fondo: #ffffff;
+  --ff-sombra: 0 18px 48px rgba(16, 39, 66, 0.24);
+  --ff-radio: 14px;
+}
+
+.ff-admin {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  width: 60%;
+  min-width: 900px;
+  height: 85%;
+  background: var(--ff-fondo);
+  color: var(--ff-texto);
+  border-top-left-radius: var(--ff-radio);
+  box-shadow: var(--ff-sombra);
+  font:
+    14px/1.5 system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  animation: ff-admin-subir 0.24s ease-out;
+}
+
+@keyframes ff-admin-subir {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-admin {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------- cabecera */
+
+.ff-admin__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  background: var(--ff-azul);
+  color: #fff;
+  border-top-left-radius: var(--ff-radio);
+}
+
+.ff-admin__texto {
+  min-width: 0;
+}
+
+.ff-admin__titulo {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.ff-admin__sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  opacity: 0.9;
+}
+
+.ff-admin__cerrar {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ff-admin__cerrar:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* ---------------------------------------------------------------- selector */
+
+.ff-admin__selector {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--ff-borde);
+  background: var(--ff-azul-claro);
+}
+
+.ff-admin__selector label {
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.ff-admin__selector input[type='number'] {
+  width: 110px;
+  padding: 6px 8px;
+  border: 1px solid var(--ff-borde);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.ff-admin__boton {
+  padding: 7px 14px;
+  border: 1px solid var(--ff-azul);
+  border-radius: 8px;
+  background: var(--ff-azul);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ff-admin__boton:hover:not(:disabled) {
+  background: var(--ff-azul-oscuro);
+}
+
+.ff-admin__boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ff-admin__boton--suave {
+  background: #fff;
+  color: var(--ff-azul);
+}
+
+.ff-admin__boton--suave:hover:not(:disabled) {
+  background: var(--ff-azul-claro);
+}
+
+/* ------------------------------------------------------------------ avisos */
+
+.ff-admin__error {
+  margin: 10px 18px 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fdecec;
+  border: 1px solid #f3bcbc;
+  color: #8a1f1f;
+  font-size: 13px;
+}
+
+.ff-admin__estado,
+.ff-admin__vacio {
+  margin: 14px 18px;
+  color: var(--ff-texto-suave);
+  font-size: 13px;
+}
+
+/* -------------------------------------------------------------- formulario */
+
+.ff-admin__form {
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--ff-borde);
+}
+
+.ff-admin__form-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.ff-admin__ayuda {
+  font-weight: 400;
+  color: var(--ff-texto-suave);
+  font-size: 12px;
+}
+
+.ff-admin__campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ff-admin__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ff-admin__campo--ancho {
+  grid-column: 1 / -1;
+}
+
+.ff-admin__campo span {
+  font-size: 12px;
+  color: var(--ff-texto-suave);
+}
+
+.ff-admin__campo input,
+.ff-admin__campo select,
+.ff-admin__campo textarea {
+  padding: 6px 8px;
+  border: 1px solid var(--ff-borde);
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  resize: vertical;
+}
+
+.ff-admin__campo input:focus-visible,
+.ff-admin__campo select:focus-visible,
+.ff-admin__campo textarea:focus-visible {
+  outline: 2px solid var(--ff-azul);
+  outline-offset: 1px;
+}
+
+.ff-admin__form-acciones {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ------------------------------------------------------------------- tabla */
+
+.ff-admin__tabla {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 0 18px 12px;
+}
+
+.ff-admin__tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ff-admin__tabla th,
+.ff-admin__tabla td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--ff-borde);
+  text-align: left;
+  vertical-align: top;
+}
+
+.ff-admin__tabla th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--ff-texto-suave);
+}
+
+.ff-admin__fila--inactiva {
+  color: var(--ff-texto-suave);
+  background: #fafcfe;
+}
+
+.ff-admin__clave {
+  font-weight: 600;
+}
+
+.ff-admin__numero {
+  white-space: nowrap;
+}
+
+.ff-admin__etiqueta {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--ff-azul-claro);
+  color: var(--ff-azul-oscuro);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ff-admin__etiqueta--prompt {
+  background: #fdf3e2;
+  color: #8a5a10;
+}
+
+.ff-admin__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.ff-admin__acciones button {
+  padding: 3px 9px;
+  border: 1px solid var(--ff-borde);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ff-texto);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ff-admin__acciones button:hover {
+  border-color: var(--ff-azul);
+  color: var(--ff-azul);
+}
+
+.ff-admin__peligro:hover {
+  border-color: #c0392b;
+  color: #c0392b;
+}
+
+.ff-admin__nota {
+  margin: 0;
+  padding: 10px 18px 14px;
+  border-top: 1px solid var(--ff-borde);
+  color: var(--ff-texto-suave);
+  font-size: 12px;
+}
+
+/* --------------------------------------------------------------- responsivo */
+
+@media (max-width: 1000px) {
+  .ff-admin {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-height: 660px) {
+  .ff-admin {
+    height: 100%;
+    border-top-left-radius: 0;
+  }
+}
